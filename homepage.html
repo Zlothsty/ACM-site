@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ACM • Landing</title>
+<style>
+  :root{
+    --accent:#ffd166;
+    --ink:#eef1ff;
+    --nav-border:#4a4a4a;
+    --grid-gap: 12px;
+    --bg-image: url("landing_page.png"); /* ← change this if your filename differs */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background:#0b1030;
+    overflow:hidden; /* keep it game-y */
+  }
+
+  /* Fullscreen pixel background */
+  .scene{
+    position:relative;
+    width:100vw; height:100vh;
+    background: var(--bg-image) center/cover no-repeat;
+    image-rendering: pixelated;
+  }
+
+  /* Top icon navbar (same style as other pages) */
+  .top-navbar{
+    position:absolute; top:16px; left:16px;
+    display:flex; gap:8px; z-index:50;
+  }
+  .nav-link{
+    width:44px; height:44px;
+    display:grid; place-items:center;
+    border:2px solid var(--nav-border); border-radius:8px;
+    background:rgba(255,255,255,.15);
+    box-shadow:0 2px 4px rgba(0,0,0,.25);
+    transition:transform .1s ease;
+  }
+  .nav-link:hover{ transform: translateY(-2px); }
+  .nav-link[aria-current="page"]{
+    outline:2px solid var(--accent);
+    box-shadow:0 0 0 2px rgba(0,0,0,.35) inset;
+  }
+  .nav-link img{
+    width:28px; height:28px;
+    image-rendering: pixelated;
+  }
+
+  /* WORLD / ENTITIES */
+  .world{
+    position:absolute; inset:0;
+  }
+  .entity{
+    position:absolute; image-rendering: pixelated; pointer-events:none;
+  }
+
+  /* Player sprite */
+  #player{
+    width:56px; height:56px; /* tweak to fit your sprite */
+    transform-origin: center;
+    pointer-events:auto; /* still non-interactive, but keeps it on top */
+  }
+
+  /* Ladder & platform visuals (you can change sizes if your PNGs differ) */
+  .ladder{
+    width:36px;  /* narrow collider; visual repeats vertically */
+    background: url("./ladder.png") center/contain repeat-y; /* ← path */
+  }
+  .platform img{
+    display:block; width:100%; height:100%; object-fit:fill;
+    image-rendering: pixelated;
+  }
+
+  /* Optional HUD text for quick debug (press H to toggle) */
+  #hud{
+    position:absolute; right:10px; top:10px; z-index:60;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color:#fff; background:rgba(0,0,0,.35); padding:6px 8px; border-radius:8px; display:none;
+  }
+</style>
+</head>
+<body>
+  <div class="scene">
+    <!-- Navbar -->
+    <nav class="top-navbar" aria-label="Primary">
+      <a class="nav-link" href="./landing.html" title="Homepage" aria-current="page">
+        <img src="./homepage_icon.png" alt="Homepage">
+      </a>
+      <!-- folder has a space; encode it -->
+      <a class="nav-link" href="./personal%20account/index.html" title="Account">
+        <img src="./pfp_icon.png" alt="Account">
+      </a>
+      <a class="nav-link" href="./eventropolis/eventropolis.html" title="Events">
+        <img src="./scrolll_icon.png" alt="Events">
+      </a>
+
+      <a class="nav-link" href="./highlights.html" title="Highlights">
+        <img src="news_bar%201.png" alt="Highlights">
+        </a>
+    </nav>
+
+    <!-- World layer -->
+    <div class="world" id="world">
+      <!-- Platform (size + position are set in JS) -->
+      <div id="platform" class="entity platform"><img src="./platform.png" alt=""></div>
+      <!-- Ladder (repeated background) -->
+      <div id="ladder" class="entity ladder" aria-label="Ladder"></div>
+      <!-- Player -->
+      <img id="player" class="entity" src="./sprite.png" alt="Player">
+    </div>
+
+    <div id="hud"></div>
+  </div>
+
+<script>
+(() => {
+  const scene = document.querySelector('.scene');
+  const world = document.getElementById('world');
+  const playerEl = document.getElementById('player');
+  const ladderEl = document.getElementById('ladder');
+  const platformEl = document.getElementById('platform');
+  const hud = document.getElementById('hud');
+
+  // -------- World layout (you can tweak numbers here) --------
+  const worldState = {
+    W: 0, H: 0,
+    groundMargin: 64,   // distance from bottom to "ground" line
+    platform: { x: 0, y: 0, w: 620, h: 44 }, // matches your PNG ~617×45
+    ladder:   { x: 0, y: 0, w: 36,  h: 240 }
+  };
+
+  function layoutWorld() {
+    worldState.W = scene.clientWidth;
+    worldState.H = scene.clientHeight;
+
+    const p = worldState.platform;
+    // platform centered horizontally, a bit above ground
+    p.w = 620; p.h = 44;
+    p.x = Math.round(worldState.W * 0.5 - p.w * 0.2); // shift a bit right
+    p.y = Math.round(worldState.H * 0.6);
+
+    // ladder rises from ground up to platform
+    const l = worldState.ladder;
+    l.w = 36;
+    l.x = Math.round(p.x + p.w * 0.05); // left side of platform
+    const groundY = worldState.H - worldState.groundMargin;
+    l.y = p.y;                  // top where the platform top is
+    l.h = Math.max(groundY - p.y, 40); // extend down to ground
+
+    // apply to DOM
+    Object.assign(platformEl.style, {
+      left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px'
+    });
+    Object.assign(ladderEl.style, {
+      left: l.x + 'px', top: l.y + 'px', width: l.w + 'px', height: l.h + 'px'
+    });
+
+    // place player near ladder on ground
+    if (!player.hasSpawned) {
+      player.x = l.x - 80;
+      player.y = groundY - player.h;
+      player.hasSpawned = true;
+    }
+    snapPlayer();
+  }
+
+  // -------- Player physics --------
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    keys[e.key.toLowerCase()] = true;
+    if (e.key.toLowerCase() === 'h') hud.style.display = hud.style.display ? '' : 'block';
+  });
+  window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+  const player = {
+    x: 0, y: 0, w: 56, h: 56,
+    vx: 0, vy: 0,
+    onGround: false,
+    onLadder: false,
+    hasSpawned: false
+  };
+
+  const GRAVITY = 0.9;
+  const MOVE_SPEED = 3.2;
+  const AIR_ACCEL = 0.35;
+  const FRICTION = 0.8;
+  const CLIMB_SPEED = 2.6;
+  const MAX_FALL = 18;
+
+  function update(dt) {
+    const left  = keys['arrowleft'] || keys['a'];
+    const right = keys['arrowright']|| keys['d'];
+    const up    = keys['arrowup']   || keys['w'] || keys[' '];
+    const down  = keys['arrowdown'] || keys['s'];
+
+    // ladder overlap?
+    const onLadderZone = aabbIntersect(
+      player.x, player.y, player.w, player.h,
+      worldState.ladder.x, worldState.ladder.y, worldState.ladder.w, worldState.ladder.h
+    );
+
+    // Enter / stay on ladder
+    if ((up || down) && onLadderZone) player.onLadder = true;
+    if (!onLadderZone && !up && !down) player.onLadder = false;
+
+    if (player.onLadder) {
+      // snap x to ladder for easy climb
+      player.x = worldState.ladder.x + (worldState.ladder.w - player.w)/2;
+      player.vx = 0;
+      player.vy = (up ? -CLIMB_SPEED : (down ? CLIMB_SPEED : 0));
+    } else {
+      // horizontal move
+      const accel = player.onGround ? MOVE_SPEED : AIR_ACCEL;
+      if (left)  player.vx = Math.max(player.vx - accel, -MOVE_SPEED);
+      if (right) player.vx = Math.min(player.vx + accel,  MOVE_SPEED);
+      if (!left && !right) player.vx *= player.onGround ? FRICTION : 0.99;
+
+      // gravity
+      player.vy = Math.min(player.vy + GRAVITY, MAX_FALL);
+    }
+
+    // integrate
+    const prevBottom = player.y + player.h;
+    player.x += player.vx;
+    player.y += player.vy;
+
+    // world bounds
+    const W = worldState.W, H = worldState.H;
+    const groundY = H - worldState.groundMargin;
+
+    // collisions: floor
+    player.onGround = false;
+    if (player.y + player.h >= groundY) {
+      player.y = groundY - player.h;
+      player.vy = 0;
+      player.onGround = true;
+    }
+
+    // one-way platform (top only, when falling)
+    const p = worldState.platform;
+    const wasAbove = prevBottom <= p.y + 1;
+    const falling = player.vy >= 0;
+    const horizontallyOver = (player.x + player.w) > p.x && player.x < (p.x + p.w);
+
+    if (falling && wasAbove && horizontallyOver && (player.y + player.h) >= p.y && (player.y + player.h) <= (p.y + p.h + 6)) {
+      player.y = p.y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+    }
+
+    // stepping off platform edges
+    if (player.onGround && player.y + player.h === p.y && (!horizontallyOver)) {
+      // now we're in air above ground → gravity next frame
+      player.onGround = false;
+    }
+
+    // Leave ladder onto platform at the top
+    if (player.onLadder && (player.y + player.h) <= (p.y + 2)) {
+      player.onLadder = false;
+      player.y = p.y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+    }
+
+    // keep inside horizontal world
+    if (player.x < 0) { player.x = 0; player.vx = 0; }
+    if (player.x + player.w > W) { player.x = W - player.w; player.vx = 0; }
+
+    snapPlayer();
+
+    // tiny HUD
+    if (hud.style.display) {
+      hud.textContent = `x:${player.x|0} y:${player.y|0} vx:${player.vx.toFixed(2)} vy:${player.vy.toFixed(2)}  onGround:${player.onGround} onLadder:${player.onLadder}`;
+    }
+  }
+
+  function snapPlayer(){
+    Object.assign(playerEl.style, {
+      left: Math.round(player.x) + 'px',
+      top:  Math.round(player.y) + 'px'
+    });
+  }
+
+  function aabbIntersect(ax,ay,aw,ah, bx,by,bw,bh){
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  // RAF loop
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(32, now - last); last = now;
+    update(dt);
+    requestAnimationFrame(loop);
+  }
+
+  // initial layout + on resize
+  window.addEventListener('resize', layoutWorld);
+  layoutWorld();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

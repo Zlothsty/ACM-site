@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>acm-account-vanilla</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="app-header">
+      <h1 aria-label="App title">ACM Account</h1>
+    </header>
+
+    <main class="layout">
+      <!-- LEFT: DASHBOARD -->
+      <section class="dashboard" aria-label="Dashboard">
+        <nav class="tabs" role="tablist" aria-label="Dashboard tabs">
+          <button id="tab-pinboard" role="tab" aria-selected="true" class="tab is-active" data-tab="pinboard">Pinboard</button>
+          <button id="tab-bookmarks" role="tab" aria-selected="false" class="tab" data-tab="bookmarks">Bookmarks</button>
+          <button id="tab-calendar" role="tab" aria-selected="false" class="tab" data-tab="calendar">Calendar</button>
+        </nav>
+
+        <!-- Pinboard toolbar (shown only on pinboard) -->
+        <div id="pin-toolbar" class="pin-toolbar" hidden>
+          <label for="assetSelect" class="sr-only">Choose asset</label>
+          <select id="assetSelect" aria-label="Select pin asset"></select>
+          <button id="addPinBtn" class="btn" aria-label="Add pin">Add</button>
+          <button id="resetLayoutBtn" class="btn btn-ghost" aria-label="Reset pinboard layout">Reset layout</button>
+        </div>
+
+        <section id="view-pinboard" role="tabpanel" aria-labelledby="tab-pinboard" class="panel pinboard-view">
+          <div id="pinboard" class="pinboard" aria-label="Cork board"></div>
+        </section>
+
+        <section id="view-bookmarks" role="tabpanel" aria-labelledby="tab-bookmarks" class="panel bookmarks-view" hidden>
+          <div class="bookmarks-list" id="bookmarksList" aria-label="Saved posts list"></div>
+        </section>
+
+        <section id="view-calendar" role="tabpanel" aria-labelledby="tab-calendar" class="panel calendar-view" hidden>
+          <div class="calendar-header" id="calendarHeader"></div>
+          <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="Monthly calendar"></div>
+        </section>
+      </section>
+
+      <!-- RIGHT: SIDEBAR -->
+      <aside class="sidebar" aria-label="Sidebar">
+        <!-- Player Card -->
+        <section class="card player-card" aria-label="Player card">
+          <div class="player-top">
+            <img id="playerAvatar" class="avatar" alt="Player avatar" src="" onerror="this.classList.add('img-missing')">
+            <div class="player-info">
+              <div id="playerName" class="player-name"></div>
+              <div id="playerLevel" class="player-level"></div>
+              <div id="playerDate" class="player-date"></div>
+            </div>
+          </div>
+          <div class="xp-row">
+            <span>XP</span>
+            <progress id="xpBar" max="100" value="0" aria-label="Experience points"></progress>
+            <span id="xpValue" class="xp-value">0</span>
+          </div>
+        </section>
+
+        <!-- Item Bag -->
+        <section class="card item-bag" aria-label="Item bag">
+          <h3>Item Bag</h3>
+          <div id="itemBag" class="bag-grid" aria-label="Inventory slots"></div>
+        </section>
+
+        <!-- Badges -->
+        <section class="card badges" aria-label="Badges">
+          <h3>Badges</h3>
+          <div id="badgesList" class="badges-grid"></div>
+        </section>
+
+        <!-- Network -->
+        <section class="card network" aria-label="Network">
+          <h3>network</h3>
+          <div class="network-block">
+            <h4>Friends</h4>
+            <div id="friendsList" class="friends-list"></div>
+          </div>
+          <div class="network-block">
+            <h4>Friend Requests</h4>
+            <div id="friendRequests" class="friends-list"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Bookmark modal -->
+  <dialog id="postDialog" aria-labelledby="dialogTitle" aria-describedby="dialogBody">
+    <form method="dialog" class="dialog-inner">
+      <header class="dialog-header">
+        <h3 id="dialogTitle">Title</h3>
+        <button class="btn btn-ghost" value="close" aria-label="Close dialog" id="dialogCloseBtn">✕</button>
+      </header>
+      <div id="dialogMeta" class="dialog-meta"></div>
+      <article id="dialogBody" class="dialog-body"></article>
+    </form>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
